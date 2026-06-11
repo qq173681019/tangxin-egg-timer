@@ -1,0 +1,417 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🥚 溏心蛋计时器</title>
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%);
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+}
+.container {
+  background: white;
+  border-radius: 24px;
+  padding: 40px 32px;
+  max-width: 400px;
+  width: 100%;
+  box-shadow: 0 20px 60px rgba(0,0,0,0.1);
+  text-align: center;
+}
+h1 { font-size: 28px; margin-bottom: 8px; }
+.subtitle { color: #888; margin-bottom: 28px; font-size: 14px; }
+
+/* 熟度选择 */
+.doneness-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 10px;
+  margin-bottom: 28px;
+}
+.doneness-btn {
+  background: #f7f7f7;
+  border: 2px solid transparent;
+  border-radius: 14px;
+  padding: 14px 8px;
+  cursor: pointer;
+  transition: all 0.2s;
+  text-align: center;
+}
+.doneness-btn:hover { background: #fff3e0; }
+.doneness-btn.active {
+  border-color: #ff9800;
+  background: #fff3e0;
+}
+.doneness-btn .emoji { font-size: 28px; display: block; margin-bottom: 6px; }
+.doneness-btn .label { font-size: 12px; font-weight: 600; color: #333; }
+.doneness-btn .time { font-size: 11px; color: #999; margin-top: 2px; }
+
+/* 计时器 */
+.timer-display {
+  font-size: 72px;
+  font-weight: 200;
+  color: #333;
+  margin: 20px 0;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 2px;
+}
+.timer-label {
+  font-size: 13px;
+  color: #aaa;
+  margin-bottom: 24px;
+}
+
+/* 进度环 */
+.progress-ring {
+  position: relative;
+  display: inline-block;
+  margin: 10px 0;
+}
+.progress-ring svg { transform: rotate(-90deg); }
+.progress-ring .bg { stroke: #f0f0f0; }
+.progress-ring .fg {
+  stroke: #ff9800;
+  transition: stroke-dashoffset 0.5s linear;
+}
+.progress-ring .egg-emoji {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  font-size: 40px;
+}
+
+/* 按钮 */
+.btn-group { display: flex; gap: 10px; justify-content: center; margin-top: 8px; }
+.btn {
+  padding: 14px 32px;
+  border: none;
+  border-radius: 12px;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: all 0.2s;
+}
+.btn-primary {
+  background: #ff9800;
+  color: white;
+  width: 100%;
+}
+.btn-primary:hover { background: #f57c00; }
+.btn-primary:disabled { background: #ccc; cursor: not-allowed; }
+.btn-secondary {
+  background: #f5f5f5;
+  color: #666;
+}
+.btn-secondary:hover { background: #e0e0e0; }
+
+/* 步骤提示 */
+.steps {
+  background: #fafafa;
+  border-radius: 14px;
+  padding: 18px;
+  margin-top: 24px;
+  text-align: left;
+}
+.steps h3 { font-size: 14px; margin-bottom: 10px; color: #666; }
+.step {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 6px 0;
+  font-size: 13px;
+  color: #555;
+  line-height: 1.5;
+}
+.step-num {
+  background: #ff9800;
+  color: white;
+  border-radius: 50%;
+  width: 20px;
+  height: 20px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 11px;
+  font-weight: 700;
+  flex-shrink: 0;
+  margin-top: 1px;
+}
+.step.done .step-num { background: #4caf50; }
+.step.done { color: #aaa; text-decoration: line-through; }
+.step.current { color: #333; font-weight: 600; }
+
+/* 完成动画 */
+.done-overlay {
+  display: none;
+  position: fixed;
+  top: 0; left: 0; right: 0; bottom: 0;
+  background: rgba(0,0,0,0.5);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.done-overlay.show { display: flex; }
+.done-card {
+  background: white;
+  border-radius: 24px;
+  padding: 48px 40px;
+  text-align: center;
+  animation: popIn 0.3s ease;
+}
+@keyframes popIn {
+  0% { transform: scale(0.8); opacity: 0; }
+  100% { transform: scale(1); opacity: 1; }
+}
+.done-card .emoji { font-size: 64px; margin-bottom: 16px; }
+.done-card h2 { font-size: 24px; margin-bottom: 8px; }
+.done-card p { color: #888; margin-bottom: 24px; }
+
+/* 秘制卤汁 */
+.sauce-section {
+  margin-top: 16px;
+  padding-top: 16px;
+  border-top: 1px solid #f0f0f0;
+}
+.sauce-toggle {
+  background: none;
+  border: none;
+  color: #ff9800;
+  font-size: 13px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.sauce-toggle:hover { text-decoration: underline; }
+.sauce-recipe {
+  display: none;
+  background: #fff8e1;
+  border-radius: 10px;
+  padding: 14px;
+  margin-top: 10px;
+  text-align: left;
+  font-size: 12px;
+  color: #666;
+  line-height: 1.8;
+}
+.sauce-recipe.show { display: block; }
+</style>
+</head>
+<body>
+
+<div class="container">
+  <h1>🥚 溏心蛋计时器</h1>
+  <p class="subtitle">选个熟度，开始计时</p>
+
+  <!-- 熟度选择 -->
+  <div class="doneness-grid">
+    <div class="doneness-btn" data-seconds="360" onclick="selectDoneness(this)">
+      <span class="emoji">💧</span>
+      <span class="label">流心</span>
+      <span class="time">6:00</span>
+    </div>
+    <div class="doneness-btn active" data-seconds="390" onclick="selectDoneness(this)">
+      <span class="emoji">🥚</span>
+      <span class="label">溏心</span>
+      <span class="time">6:30</span>
+    </div>
+    <div class="doneness-btn" data-seconds="420" onclick="selectDoneness(this)">
+      <span class="emoji">🍳</span>
+      <span class="label">软糯</span>
+      <span class="time">7:00</span>
+    </div>
+  </div>
+
+  <!-- 进度环 + 计时 -->
+  <div class="progress-ring">
+    <svg width="160" height="160">
+      <circle class="bg" cx="80" cy="80" r="70" fill="none" stroke-width="6"/>
+      <circle class="fg" id="progressCircle" cx="80" cy="80" r="70" fill="none" stroke-width="6"
+        stroke-dasharray="439.82" stroke-dashoffset="0" stroke-linecap="round"/>
+    </svg>
+    <div class="egg-emoji" id="eggEmoji">🥚</div>
+  </div>
+
+  <div class="timer-display" id="timerDisplay">06:30</div>
+  <div class="timer-label" id="timerLabel">选择熟度后点击开始</div>
+
+  <div class="btn-group">
+    <button class="btn btn-primary" id="startBtn" onclick="toggleTimer()">开煮！</button>
+  </div>
+
+  <!-- 步骤提示 -->
+  <div class="steps" id="stepsSection">
+    <h3>📋 操作步骤</h3>
+    <div class="step done" id="step1">
+      <span class="step-num">1</span>
+      <span>鸡蛋从冰箱取出，室温回温几分钟</span>
+    </div>
+    <div class="step" id="step2">
+      <span class="step-num">2</span>
+      <span>锅中水烧开，水量没过鸡蛋</span>
+    </div>
+    <div class="step" id="step3">
+      <span class="step-num">3</span>
+      <span>沸水放入鸡蛋（底部扎小孔防裂）</span>
+    </div>
+    <div class="step" id="step4">
+      <span class="step-num">4</span>
+      <span>点击「开煮」开始倒计时</span>
+    </div>
+    <div class="step" id="step5">
+      <span class="step-num">5</span>
+      <span>时间到立刻捞出，冷水/冰水泡2-3分钟</span>
+    </div>
+  </div>
+
+  <!-- 秘制卤汁 -->
+  <div class="sauce-section">
+    <button class="sauce-toggle" onclick="toggleSauce()">🧪 日式卤汁配方 ▾</button>
+    <div class="sauce-recipe" id="sauceRecipe">
+      <strong>拉面店同款溏心蛋卤汁：</strong><br>
+      • 酱油 3汤匙<br>
+      • 味醂 3汤匙<br>
+      • 水 3汤匙<br>
+      • 少许糖（可选）<br><br>
+      混合均匀，剥壳后的溏心蛋放密封袋，倒入卤汁，冰箱冷藏浸泡一晚（至少4小时）。<br><br>
+      💡 味醂可以用 米酒+少许糖 替代。
+    </div>
+  </div>
+</div>
+
+<!-- 完成弹窗 -->
+<div class="done-overlay" id="doneOverlay" onclick="closeDone()">
+  <div class="done-card">
+    <div class="emoji">🎉</div>
+    <h2>好了！</h2>
+    <p>快捞出来泡冷水！</p>
+    <button class="btn btn-primary" onclick="resetTimer()">再来一个</button>
+  </div>
+</div>
+
+<!-- 提示音 -->
+<script>
+let totalSeconds = 390;
+let remainingSeconds = 390;
+let timerInterval = null;
+let isRunning = false;
+const circumference = 2 * Math.PI * 70; // ~439.82
+
+function selectDoneness(el) {
+  if (isRunning) return;
+  document.querySelectorAll('.doneness-btn').forEach(b => b.classList.remove('active'));
+  el.classList.add('active');
+  totalSeconds = parseInt(el.dataset.seconds);
+  remainingSeconds = totalSeconds;
+  updateDisplay();
+}
+
+function updateDisplay() {
+  const min = Math.floor(remainingSeconds / 60);
+  const sec = remainingSeconds % 60;
+  document.getElementById('timerDisplay').textContent =
+    String(min).padStart(2,'0') + ':' + String(sec).padStart(2,'0');
+
+  // 进度环
+  const progress = 1 - (remainingSeconds / totalSeconds);
+  const offset = circumference * (1 - progress);
+  document.getElementById('progressCircle').style.strokeDashoffset = offset;
+
+  // emoji 变化
+  const pct = remainingSeconds / totalSeconds;
+  const egg = document.getElementById('eggEmoji');
+  if (pct > 0.5) egg.textContent = '🥚';
+  else if (pct > 0.15) egg.textContent = '♨️';
+  else egg.textContent = '🔥';
+}
+
+function toggleTimer() {
+  const btn = document.getElementById('startBtn');
+  if (!isRunning) {
+    // start
+    isRunning = true;
+    btn.textContent = '暂停';
+    document.getElementById('timerLabel').textContent = '煮蛋中...';
+    highlightStep(4);
+    timerInterval = setInterval(() => {
+      remainingSeconds--;
+      updateDisplay();
+      if (remainingSeconds <= 0) {
+        clearInterval(timerInterval);
+        isRunning = false;
+        timerDone();
+      }
+    }, 1000);
+  } else {
+    // pause
+    clearInterval(timerInterval);
+    isRunning = false;
+    btn.textContent = '继续';
+    document.getElementById('timerLabel').textContent = '已暂停';
+  }
+}
+
+function timerDone() {
+  document.getElementById('startBtn').textContent = '开煮！';
+  document.getElementById('timerLabel').textContent = '时间到！';
+  highlightStep(5);
+  document.getElementById('eggEmoji').textContent = '✅';
+  // 播放提示音
+  try {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    [0, 0.2, 0.4].forEach(delay => {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.frequency.value = 880;
+      osc.type = 'sine';
+      gain.gain.value = 0.3;
+      osc.start(ctx.currentTime + delay);
+      osc.stop(ctx.currentTime + delay + 0.15);
+    });
+  } catch(e) {}
+  // 弹窗
+  setTimeout(() => {
+    document.getElementById('doneOverlay').classList.add('show');
+  }, 300);
+}
+
+function closeDone() {
+  document.getElementById('doneOverlay').classList.remove('show');
+}
+
+function resetTimer() {
+  closeDone();
+  remainingSeconds = totalSeconds;
+  isRunning = false;
+  clearInterval(timerInterval);
+  updateDisplay();
+  document.getElementById('startBtn').textContent = '开煮！';
+  document.getElementById('timerLabel').textContent = '选择熟度后点击开始';
+  document.querySelectorAll('.step').forEach(s => {
+    s.classList.remove('done', 'current');
+  });
+}
+
+function highlightStep(n) {
+  document.querySelectorAll('.step').forEach((s, i) => {
+    if (i < n - 1) { s.classList.add('done'); s.classList.remove('current'); }
+    else if (i === n - 1) { s.classList.add('current'); s.classList.remove('done'); }
+    else { s.classList.remove('done', 'current'); }
+  });
+}
+
+function toggleSauce() {
+  document.getElementById('sauceRecipe').classList.toggle('show');
+}
+
+updateDisplay();
+</script>
+</body>
+</html>
